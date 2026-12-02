@@ -414,85 +414,44 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		Wd float64
 	}
 
-	col1 := ColInfo{
-		X:  6.5,
-		Wd: 12.3,
+	// The table is 263 mm wide, starting at x = 6.5
+	const tableX = 6.5
+	colWidths := []float64{
+		12.3, // Block
+		13.7, // Room
+		15.2, // Unit
+		28,   // SKUCODE
+		33,   // Supplier Comment
+		16,   // Series
+		20.9, // Type / System
+		14.9, // Width (mm)
+		13.4, // Height (mm)
+		21.5, // Glass
+		23,   // Insect Screen type
+		12.2, // UNIT
+		19.6, // AMOUNT
+		19.3, // TOTAL AREA
 	}
-	col2 := ColInfo{
-		X:  18.8,
-		Wd: 13.7,
+	const columnCount = 14
+
+	var colArr [columnCount]ColInfo
+	{
+		x := tableX
+		for i, wd := range colWidths {
+			colArr[i] = ColInfo{X: x, Wd: wd}
+			x += wd
+		}
 	}
-	col3 := ColInfo{
-		X:  32.5,
-		Wd: 15.2,
-	}
-	col4 := ColInfo{
-		X:  47.7,
-		Wd: 49.3,
-	}
-	col5 := ColInfo{
-		X:  97,
-		Wd: 26.5,
-	}
-	col6 := ColInfo{
-		X:  123.5,
-		Wd: 15.9,
-	}
-	col7 := ColInfo{
-		X:  139.4,
-		Wd: 13.9,
-	}
-	col8 := ColInfo{
-		X:  153.3,
-		Wd: 12.4,
-	}
-	col9 := ColInfo{
-		X:  165.7,
-		Wd: 22.7,
-	}
-	col10 := ColInfo{
-		X:  188.4,
-		Wd: 11.2,
-	}
-	col11 := ColInfo{
-		X:  199.6,
-		Wd: 16.2,
-	}
-	col12 := ColInfo{
-		X:  215.8,
-		Wd: 16.2,
-	}
-	col13 := ColInfo{
-		X:  232,
-		Wd: 13.4,
-	}
-	col14 := ColInfo{
-		X:  245.4,
-		Wd: 24.1,
-	}
-	colArr := [14]ColInfo{
-		col1,
-		col2,
-		col3,
-		col4,
-		col5,
-		col6,
-		col7,
-		col8,
-		col9,
-		col10,
-		col11,
-		col12,
-		col13,
-		col14,
-	}
+	colBlock, colRoom, colUnit, colSku, colSupplierComment, colSeries := colArr[0], colArr[1], colArr[2], colArr[3], colArr[4], colArr[5]
+	colType, colWidth, colHeight, colGlass, colInsectScreen := colArr[6], colArr[7], colArr[8], colArr[9], colArr[10]
+	colUnitName, colAmount, colTotalArea := colArr[11], colArr[12], colArr[13]
 
 	var y float64
 	pageContainsHeader := true
 
 	drawTopHorizontalLine := func() {
 		pdf.SetLineWidth(0.4)
-		pdf.Line(col1.X, 19.3, 269.5, 19.3)
+		pdf.Line(colBlock.X, 19.3, 269.5, 19.3)
 	}
 
 	drawVerticalLines := func(endY float64) {
@@ -507,35 +466,35 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		pdf.SetDashPattern([]float64{}, 0)
 		pdf.SetLineWidth(0.4)
 		pdf.SetDrawColor(0, 0, 0)
-		pdf.Line(col1.X, 19.3, col1.X, endY)
+		pdf.Line(colBlock.X, 19.3, colBlock.X, endY)
 		pdf.SetLineWidth(0.3)
 		pdf.SetDrawColor(160, 160, 160)
 		pdf.SetDashPattern([]float64{0.5, 0.5}, 0)
-		pdf.Line(col2.X, y1, col2.X, endY)
-		pdf.Line(col3.X, y1, col3.X, endY)
-		pdf.Line(col4.X, y1, col4.X, endY)
+		pdf.Line(colRoom.X, y1, colRoom.X, endY)
+		pdf.Line(colUnit.X, y1, colUnit.X, endY)
+		pdf.Line(colSku.X, y1, colSku.X, endY)
+		pdf.Line(colSupplierComment.X, y1, colSupplierComment.X, endY)
+		pdf.Line(colSeries.X, y1, colSeries.X, endY)
 
 		// Draw Lines - middle section
 		pdf.SetDashPattern([]float64{}, 0)
 		pdf.SetLineWidth(0.4)
-		pdf.Line(col5.X, y2, col5.X, endY)
+		pdf.Line(colType.X, y2, colType.X, endY)
 		pdf.SetDashPattern([]float64{0.5, 0.5}, 0)
 		pdf.SetLineWidth(0.3)
-		pdf.Line(col6.X, y1, col6.X, endY)
-		pdf.Line(col7.X, y1, col7.X, endY)
-		pdf.Line(col8.X, y1, col8.X, endY)
-		pdf.Line(col9.X, y1, col9.X, endY)
+		pdf.Line(colWidth.X, y1, colWidth.X, endY)
+		pdf.Line(colHeight.X, y1, colHeight.X, endY)
+		pdf.Line(colGlass.X, y1, colGlass.X, endY)
+		pdf.Line(colInsectScreen.X, y1, colInsectScreen.X, endY)
 		pdf.SetDashPattern([]float64{}, 0)
 		pdf.SetLineWidth(0.4)
-		pdf.Line(col10.X, y2, col10.X, endY)
+		pdf.Line(colUnitName.X, y2, colUnitName.X, endY)
 
 		// Draw Lines - right section
 		pdf.SetDashPattern([]float64{0.5, 0.5}, 0)
 		pdf.SetLineWidth(0.3)
-		pdf.Line(col11.X, y1, col11.X, endY)
-		pdf.Line(col12.X, y1, col12.X, endY)
-		pdf.Line(col13.X, y1, col13.X, endY)
-		pdf.Line(col14.X, y1, col14.X, endY)
+		pdf.Line(colAmount.X, y1, colAmount.X, endY)
+		pdf.Line(colTotalArea.X, y1, colTotalArea.X, endY)
 		pdf.SetLineWidth(0.4)
 		pdf.SetDrawColor(0, 0, 0)
 		pdf.SetDashPattern([]float64{}, 0)
@@ -556,55 +515,45 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		// Draw top line
 		drawTopHorizontalLine()
 
-		// Write the header line 1
+		// Write the header line 1: the banner covers the columns from Type / System up to UNIT
 		pdf.SetFillColor(155, 194, 230)
 		pdf.SetFontSize(5)
-		pdf.SetXY(col5.X, 19.7)
-		pdf.CellFormat(91.4, 2.5, t.ClientNewRequest, "", 0, "MC", true, 0, "")
+		pdf.SetXY(colType.X, 19.7)
+		pdf.CellFormat(colUnitName.X-colType.X, 2.5, t.ClientNewRequest, "", 0, "MC", true, 0, "")
 
 		// Draw background for header line 2
 		pdf.SetFillColor(191, 191, 191)
-		pdf.Rect(col1.X, 22.5, 263, 5, "F")
+		pdf.Rect(colBlock.X, 22.5, 263, 5, "F")
 
-		// Write the header line 2
-		pdf.SetXY(col1.X, 22.5)
-		pdf.CellFormat(col1.Wd, 5, t.Block, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col2.X, 22.5)
-		pdf.CellFormat(col2.Wd, 5, t.Room, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col3.X, 22.5)
-		pdf.CellFormat(col3.Wd, 5, t.Unit, "", 0, "MC", true, 0, "")
-		pdf.SetTextColor(255, 0, 0)
-		pdf.SetFontStyle("S")
-		pdf.SetXY(col4.X, 22.5)
-		pdf.CellFormat(col4.Wd, 5, t.OriginalRequestSuperseded, "", 0, "MC", true, 0, "")
+		// Write the header line 2: all the columns look the same
 		pdf.SetTextColor(0, 0, 0)
 		pdf.SetFontStyle("")
-		pdf.SetXY(col5.X, 22.5)
-		pdf.CellFormat(col5.Wd, 5, t.ApertureReference, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col6.X, 22.5)
-		pdf.CellFormat(col6.Wd, 5, t.TypeSystem, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col7.X, 22.5)
-		pdf.CellFormat(col7.Wd, 5, t.WidthMm, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col8.X, 22.5)
-		pdf.CellFormat(col8.Wd, 5, t.HeightMm, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col9.X, 22.5)
-		pdf.CellFormat(col9.Wd, 5, t.Glass, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col10.X, 22.5)
-		pdf.CellFormat(col10.Wd, 5, t.UnitUpper, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col11.X, 22.5)
-		pdf.CellFormat(col11.Wd, 5, t.AmountUpper, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col12.X, 22.5)
-		pdf.CellFormat(col12.Wd, 5, "", "", 0, "MC", true, 0, "")
-		pdf.SetXY(col13.X, 22.5)
-		pdf.CellFormat(col13.Wd, 5, t.TotalAreaUpper, "", 0, "MC", true, 0, "")
-		pdf.SetXY(col14.X, 22.5)
-		pdf.CellFormat(col14.Wd, 5, "", "", 0, "MC", true, 0, "")
+		headerTitles := [columnCount]string{
+			t.Block,
+			t.Room,
+			t.Unit,
+			t.SkuCode,
+			t.SupplierComment,
+			t.SeriesHeading,
+			t.TypeSystem,
+			t.WidthMm,
+			t.HeightMm,
+			t.Glass,
+			t.InsectScreenType,
+			t.UnitUpper,
+			t.AmountUpper,
+			t.TotalAreaUpper,
+		}
+		for i, title := range headerTitles {
+			pdf.SetXY(colArr[i].X, 22.5)
+			pdf.CellFormat(colArr[i].Wd, 5, title, "", 0, "MC", true, 0, "")
+		}
 
 		// Draw horizontal dashed-line at the bottom of header line 2
 		pdf.SetDashPattern([]float64{0.5, 0.5}, 0)
 		pdf.SetLineWidth(0.4)
 		pdf.SetDrawColor(160, 160, 160)
-		pdf.Line(col1.X, 27.5, 269.5, 27.5)
+		pdf.Line(colBlock.X, 27.5, 269.5, 27.5)
 	}
 
 	fillBody := func() {
@@ -622,12 +571,10 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 				HasCurrency bool
 			}
 
-			cellList := [14]Cell{}
+			cellList := [columnCount]Cell{}
 			// Fill in the cellList array
 			{
 				typeSystem := aperture.Profile.FriendlyName
-
-				reference := fmt.Sprintf("%s-%d-%d-%s", typeSystem, aperture.ActualWidth, aperture.ActualHeight, aperture.Glass.GlazingStructure)
 
 				cellList[0].Text = fmt.Sprintf(t.BlockValue, aperture.Block)
 				cellList[0].Align = "C"
@@ -638,35 +585,39 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 				cellList[2].Text = fmt.Sprintf("%s", aperture.GetUnitFullName())
 				cellList[2].Align = "C"
 
-				cellList[3].Text = aperture.SupplierComment
+				cellList[3].Text = skuValue(aperture)
 				cellList[3].Align = "C"
-				cellList[3].FontStyle = "S"
-				cellList[3].R = 255
 
-				cellList[4].Text = reference
+				cellList[4].Text = aperture.SupplierComment
 				cellList[4].Align = "C"
 
-				cellList[5].Text = typeSystem
+				cellList[5].Text = aperture.Profile.Serie
 				cellList[5].Align = "C"
 
-				cellList[6].Text = formatters.ToReadableNumber_2dp(float64(aperture.ActualWidth))
-				cellList[6].Align = "R"
+				cellList[6].Text = typeSystem
+				cellList[6].Align = "C"
 
-				cellList[7].Text = formatters.ToReadableNumber_2dp(float64(aperture.ActualHeight))
+				cellList[7].Text = formatters.ToReadableNumber_2dp(float64(aperture.ActualWidth))
 				cellList[7].Align = "R"
 
-				cellList[8].Text = aperture.Glass.GlazingStructure
-				cellList[8].Align = "C"
+				cellList[8].Text = formatters.ToReadableNumber_2dp(float64(aperture.ActualHeight))
+				cellList[8].Align = "R"
 
-				cellList[9].Text = t.Piece
+				cellList[9].Text = aperture.Glass.GlazingStructure
 				cellList[9].Align = "C"
 
-				cellList[10].Text = formatters.ToReadableWholeNumber(aperture.Quantity)
+				cellList[10].Text = aperture.NetDescription
 				cellList[10].Align = "C"
 
+				cellList[11].Text = t.Piece
+				cellList[11].Align = "C"
+
+				cellList[12].Text = formatters.ToReadableWholeNumber(aperture.Quantity)
+				cellList[12].Align = "C"
+
 				totalArea := float64(aperture.Quantity) * float64(aperture.ActualWidth) * float64(aperture.ActualHeight) / 1000000.0
-				cellList[12].Text = formatters.ToReadableNumber_2dp(totalArea)
-				cellList[12].Align = "R"
+				cellList[13].Text = formatters.ToReadableNumber_2dp(totalArea)
+				cellList[13].Align = "R"
 
 				for i := range cellList {
 					cellList[i].Wd = colArr[i].Wd
@@ -680,7 +631,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 			cellGapWd := 0.0
 			cellGapHt := 1.0
 			// Calculate Cell height
-			for i := range 14 {
+			for i := range columnCount {
 				cellList[i].Lines = pdf.SplitLines([]byte(cellList[i].Text), cellList[i].Wd-2*cellGapWd)
 				cellList[i].Ht = float64(len(cellList[i].Lines)) * lineHt
 				if cellList[i].Ht > maxHt {
@@ -695,8 +646,8 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 			}
 
 			// Render Cell
-			x := col1.X // The current x within the pdf, starting as the left margin
-			for i := range 14 {
+			x := colBlock.X // The current x within the pdf, starting as the left margin
+			for i := range columnCount {
 				cell := cellList[i]
 				pdf.SetTextColor(cell.R, cell.G, cell.B)
 				pdf.SetFontStyle(cell.FontStyle)
@@ -716,7 +667,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 			pdf.SetLineWidth(0.3)
 			pdf.SetDrawColor(160, 160, 160)
 			pdf.SetDashPattern([]float64{0.5, 0.5}, 0)
-			pdf.Line(col1.X, y, 269.5, y)
+			pdf.Line(colBlock.X, y, 269.5, y)
 
 			pdf.SetY(y)
 		}
@@ -736,14 +687,14 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		pdf.SetLineWidth(0.4)
 		pdf.SetDrawColor(0, 0, 0)
 		pdf.SetDashPattern([]float64{}, 0)
-		pdf.Line(col1.X, y+2.5, 269.5, y+2.5)
+		pdf.Line(colBlock.X, y+2.5, 269.5, y+2.5)
 
 		// Draw the vertical lines
-		pdf.Line(col1.X, y, col1.X, y+2.5)
+		pdf.Line(colBlock.X, y, colBlock.X, y+2.5)
 		pdf.Line(269.5, y, 269.5, y+2.5)
 		pdf.SetDrawColor(160, 160, 160)
-		pdf.Line(col5.X, y, col5.X, y+2.5)
-		pdf.Line(col10.X, y, col10.X, y+2.5)
+		pdf.Line(colType.X, y, colType.X, y+2.5)
+		pdf.Line(colUnitName.X, y, colUnitName.X, y+2.5)
 	}
 
 	fillHeader()
@@ -1429,4 +1380,15 @@ func summarise(apertureList []*apertureEntity.ApertureEntity) (totalArea float64
 	}
 
 	return totalArea, amountOfApertures
+}
+
+// skuValue returns the SKU of an aperture for the SKUCODE column of section 2: "Unit Name - Id".
+// The unit name is left out when the aperture has none, so there is never a dash at the start: the SKU is then just the id.
+func skuValue(aperture *apertureEntity.ApertureEntity) string {
+	id := fmt.Sprintf("%d", aperture.GetID())
+	if unit := strings.TrimSpace(aperture.GetUnitFullName()); unit != "" {
+		return unit + " - " + id
+	}
+
+	return id
 }
