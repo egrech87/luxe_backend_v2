@@ -96,7 +96,7 @@ func TestSection2InTurkish(t *testing.T) {
 	}
 
 	turkish := text(LanguageTurkish)
-	for _, want := range []string{"Müşteri yeni talebi", "SKU Kodu", "Tedarikçi Notu", "Seri", "Sineklik Tipi", "Genişlik (mm)", "Yükseklik (mm)", "BİRİM", "TOPLAM ALAN", "adet"} {
+	for _, want := range []string{"Müşteri yeni talebi", "SKU Kodu", "Tedarikçi Notu", "Seri", "Aksesuarlar", "Sineklik Tipi", "Genişlik (mm)", "Yükseklik (mm)", "BİRİM", "TOPLAM ALAN", "adet"} {
 		if !strings.Contains(turkish, want) {
 			t.Errorf("the Turkish section 2 does not contain %q:\n%s", want, turkish)
 		}
@@ -106,7 +106,7 @@ func TestSection2InTurkish(t *testing.T) {
 	}
 
 	english := text(LanguageEnglish)
-	for _, want := range []string{"Client new request", "SKUCODE", "Supplier Comment", "Series", "Insect Screen type", "Width (mm)", "TOTAL AREA", "piece"} {
+	for _, want := range []string{"Client new request", "SKUCODE", "Supplier Comment", "Series", "Accessories", "Insect Screen type", "Width (mm)", "TOTAL AREA", "piece"} {
 		if !strings.Contains(english, want) {
 			t.Errorf("the English section 2 does not contain %q:\n%s", want, english)
 		}
