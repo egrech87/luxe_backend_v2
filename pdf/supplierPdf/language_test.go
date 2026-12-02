@@ -96,19 +96,37 @@ func TestSection2InTurkish(t *testing.T) {
 	}
 
 	turkish := text(LanguageTurkish)
-	for _, want := range []string{"Müşteri yeni talebi", "Doğrama Referansı", "Genişlik (mm)", "Yükseklik (mm)", "BİRİM", "TOPLAM ALAN", "adet"} {
+	for _, want := range []string{"Müşteri yeni talebi", "SKU Kodu", "Tedarikçi Notu", "Seri", "Sineklik Tipi", "Genişlik (mm)", "Yükseklik (mm)", "BİRİM", "TOPLAM ALAN", "adet"} {
 		if !strings.Contains(turkish, want) {
 			t.Errorf("the Turkish section 2 does not contain %q:\n%s", want, turkish)
 		}
 	}
-	if strings.Contains(turkish, "Width (mm)") || strings.Contains(turkish, "Aperture Reference") {
+	if strings.Contains(turkish, "Width (mm)") || strings.Contains(turkish, "Supplier Comment") {
 		t.Errorf("the Turkish section 2 still has English headings:\n%s", turkish)
 	}
 
 	english := text(LanguageEnglish)
-	for _, want := range []string{"Client new request", "Aperture Reference", "Width (mm)", "TOTAL AREA", "piece"} {
+	for _, want := range []string{"Client new request", "SKUCODE", "Supplier Comment", "Series", "Insect Screen type", "Width (mm)", "TOTAL AREA", "piece"} {
 		if !strings.Contains(english, want) {
 			t.Errorf("the English section 2 does not contain %q:\n%s", want, english)
+		}
+	}
+}
+
+func TestSkuValue(t *testing.T) {
+	aperture := apertureEntity.New()
+	aperture.ID = 2457
+
+	aperture.UnitName, aperture.UnitNumber = "Door", 3
+	if got, want := skuValue(aperture), "Door 3 - 2457"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+
+	// No unit name (or only spaces): just the id, with no dash
+	for _, unit := range []string{"", "   "} {
+		aperture.UnitName, aperture.UnitNumber = unit, 0
+		if got, want := skuValue(aperture), "2457"; got != want {
+			t.Fatalf("unit %q: got %q, want %q", unit, got, want)
 		}
 	}
 }
