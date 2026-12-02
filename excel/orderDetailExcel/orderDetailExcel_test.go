@@ -299,3 +299,62 @@ func TestColumnsAreFitted(t *testing.T) {
 		}
 	}
 }
+
+func TestFilterByPartOrder(t *testing.T) {
+	apertures := []*apertureEntity.ApertureEntity{
+		testAperture(1, "PO-1001", 1),
+		testAperture(2, "PO-1002", 1),
+		testAperture(3, "", 1),
+		testAperture(4, " PO-1001 ", 1), // the spaces around the order reference do not matter
+		testAperture(5, "PO-1003", 1),
+	}
+	ids := func(list []*apertureEntity.ApertureEntity) []uint64 {
+		result := []uint64{}
+		for _, a := range list {
+			result = append(result, a.GetID())
+		}
+		return result
+	}
+	equal := func(a, b []uint64) bool {
+		if len(a) != len(b) {
+			return false
+		}
+		for i := range a {
+			if a[i] != b[i] {
+				return false
+			}
+		}
+		return true
+	}
+
+	// No order reference: all the apertures
+	if got := ids(FilterByPartOrder(apertures, nil)); !equal(got, []uint64{1, 2, 3, 4, 5}) {
+		t.Errorf("no order reference: got %v", got)
+	}
+	// One order reference: only the apertures that have it, in their original order
+	if got := ids(FilterByPartOrder(apertures, []string{"PO-1001"})); !equal(got, []uint64{1, 4}) {
+		t.Errorf("one order reference: got %v", got)
+	}
+	// Several order references: the apertures that have any of them
+	if got := ids(FilterByPartOrder(apertures, []string{"PO-1003", "PO-1001"})); !equal(got, []uint64{1, 4, 5}) {
+		t.Errorf("two order references: got %v", got)
+	}
+	// An order reference that no aperture has
+	if got := FilterByPartOrder(apertures, []string{"PO-9999"}); len(got) != 0 {
+		t.Errorf("an unknown order reference must give no apertures, got %v", ids(got))
+	}
+	// The case matters, like everywhere else
+	if got := FilterByPartOrder(apertures, []string{"po-1001"}); len(got) != 0 {
+		t.Errorf("the order reference is case sensitive, got %v", ids(got))
+	}
+
+	// The report covers only the filtered apertures: a filtered Order Summary has just the requested part orders
+	filtered := FilterByPartOrder(apertures, []string{"PO-1001", "PO-1002"})
+	_, text := openGenerated(t, Quote{Number: 1}, filtered)
+	if text("D4") != "PO-1001" || text("D5") != "PO-1002" || text("D6") != "" {
+		t.Errorf("unexpected part orders in the summary: %q %q %q", text("D4"), text("D5"), text("D6"))
+	}
+	if asNumber(t, text("H4"), "H4") != 2 { // apertures 1 and 4, quantity 1 each
+		t.Errorf("PO-1001 must have 2 apertures, got %q", text("H4"))
+	}
+}

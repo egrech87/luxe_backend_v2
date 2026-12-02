@@ -451,7 +451,8 @@ func GetDetailSchedule(c *gin.Context) {
 }
 
 // GetOrderDetail returns the Order Detail Report Excel file of a quote: the quote's apertures grouped by part order
-// (order reference), comparing what was quoted with what was ordered.
+// (order reference), comparing what was quoted with what was ordered. The "order-reference" query parameter, which can be
+// repeated, limits the report to the apertures with those order references.
 func GetOrderDetail(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), baseController.Timeout)
 	defer cancel()
@@ -462,9 +463,30 @@ func GetOrderDetail(c *gin.Context) {
 		return
 	}
 
+	// Repeated "order-reference" query parameters (order-reference=PO-1&order-reference=PO-2).
+	// When none is sent, the report covers all the apertures.
+	orderReferences := []string{}
+	for _, orderReference := range c.QueryArray("order-reference") {
+		orderReference = strings.TrimSpace(orderReference)
+		if orderReference == "" {
+			apiUtils.HttpError(c.Writer, logger.GetInstance(), "'order-reference' query parameter must not be blank", http.StatusBadRequest)
+			return
+		}
+		orderReferences = append(orderReferences, orderReference)
+	}
+
 	quote, apertureList, ok := readQuoteWithMainApertures(c, ctx, *quoteId)
 	if !ok {
 		return
+	}
+
+	// Only the apertures that have one of the requested order references
+	if len(orderReferences) > 0 {
+		apertureList = orderDetailExcel.FilterByPartOrder(apertureList, orderReferences)
+		if len(apertureList) == 0 {
+			apiUtils.HttpError(c.Writer, logger.GetInstance(), "no apertures found for the given order reference(s)", http.StatusNotFound)
+			return
+		}
 	}
 
 	quoteDetails := orderDetailExcel.Quote{

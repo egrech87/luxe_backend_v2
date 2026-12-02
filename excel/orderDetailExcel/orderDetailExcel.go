@@ -268,6 +268,29 @@ func leadingDigits(text string) (digits, rest string) {
 	return text[:end], text[end:]
 }
 
+// FilterByPartOrder returns the apertures whose order reference is one of the given ones, in their original order.
+// The order references are compared without the spaces around them. Without any order reference nothing is filtered:
+// all the apertures are returned.
+func FilterByPartOrder(apertureList []*apertureEntity.ApertureEntity, orderReferences []string) []*apertureEntity.ApertureEntity {
+	if len(orderReferences) == 0 {
+		return apertureList
+	}
+
+	wanted := map[string]bool{}
+	for _, orderReference := range orderReferences {
+		wanted[strings.TrimSpace(orderReference)] = true
+	}
+
+	filtered := []*apertureEntity.ApertureEntity{}
+	for _, aperture := range apertureList {
+		if wanted[strings.TrimSpace(aperture.GetOrderReference())] {
+			filtered = append(filtered, aperture)
+		}
+	}
+
+	return filtered
+}
+
 // Generate fills the template for the given quote and (main) apertures and returns the Excel file.
 func Generate(quote Quote, apertureList []*apertureEntity.ApertureEntity) ([]byte, error) {
 	rows := make([]Row, 0, len(apertureList))
