@@ -420,17 +420,17 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		12.3, // Block
 		13.7, // Room
 		15.2, // Unit
-		28,   // SKUCODE
-		33,   // Supplier Comment
-		16,   // Series
-		20.9, // Type / System
-		14.9, // Width (mm)
-		13.4, // Height (mm)
-		21.5, // Glass
-		23,   // Insect Screen type
+		26,   // SKUCODE
+		32,   // Supplier Comment
+		17,   // Series
+		22.9, // Type / System
+		15.9, // Width (mm)
+		14.4, // Height (mm)
+		22.5, // Glass
+		27,   // Accessories
 		12.2, // UNIT
-		19.6, // AMOUNT
-		19.3, // TOTAL AREA
+		16,   // AMOUNT
+		15.9, // TOTAL AREA
 	}
 	const columnCount = 14
 
@@ -443,7 +443,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		}
 	}
 	colBlock, colRoom, colUnit, colSku, colSupplierComment, colSeries := colArr[0], colArr[1], colArr[2], colArr[3], colArr[4], colArr[5]
-	colType, colWidth, colHeight, colGlass, colInsectScreen := colArr[6], colArr[7], colArr[8], colArr[9], colArr[10]
+	colType, colWidth, colHeight, colGlass, colAccessories := colArr[6], colArr[7], colArr[8], colArr[9], colArr[10]
 	colUnitName, colAmount, colTotalArea := colArr[11], colArr[12], colArr[13]
 
 	var y float64
@@ -485,7 +485,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		pdf.Line(colWidth.X, y1, colWidth.X, endY)
 		pdf.Line(colHeight.X, y1, colHeight.X, endY)
 		pdf.Line(colGlass.X, y1, colGlass.X, endY)
-		pdf.Line(colInsectScreen.X, y1, colInsectScreen.X, endY)
+		pdf.Line(colAccessories.X, y1, colAccessories.X, endY)
 		pdf.SetDashPattern([]float64{}, 0)
 		pdf.SetLineWidth(0.4)
 		pdf.Line(colUnitName.X, y2, colUnitName.X, endY)
@@ -539,7 +539,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 			t.WidthMm,
 			t.HeightMm,
 			t.Glass,
-			t.InsectScreenType,
+			t.AccessoriesHeading,
 			t.UnitUpper,
 			t.AmountUpper,
 			t.TotalAreaUpper,
@@ -606,7 +606,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 				cellList[9].Text = aperture.Glass.GlazingStructure
 				cellList[9].Align = "C"
 
-				cellList[10].Text = aperture.NetDescription
+				cellList[10].Text = aperture.Accessories
 				cellList[10].Align = "C"
 
 				cellList[11].Text = t.Piece

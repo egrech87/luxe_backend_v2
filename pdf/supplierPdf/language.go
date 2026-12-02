@@ -60,23 +60,23 @@ func prepareFonts(pdf *fpdf.Fpdf, language Language) string {
 // Texts that come from the database (names, descriptions, comments) are not translated.
 type texts struct {
 	// Section 2
-	ClientNewRequest string
-	Block            string
-	BlockValue       string // format: block
-	Room             string
-	Unit             string
-	SkuCode          string
-	SupplierComment  string
-	SeriesHeading    string
-	TypeSystem       string
-	WidthMm          string
-	HeightMm         string
-	Glass            string
-	InsectScreenType string
-	UnitUpper        string
-	AmountUpper      string
-	TotalAreaUpper   string
-	Piece            string
+	ClientNewRequest   string
+	Block              string
+	BlockValue         string // format: block
+	Room               string
+	Unit               string
+	SkuCode            string
+	SupplierComment    string
+	SeriesHeading      string
+	TypeSystem         string
+	WidthMm            string
+	HeightMm           string
+	Glass              string
+	AccessoriesHeading string
+	UnitUpper          string
+	AmountUpper        string
+	TotalAreaUpper     string
+	Piece              string
 
 	// Section 3: page header
 	VatLine  string
@@ -115,23 +115,23 @@ type texts struct {
 }
 
 var englishTexts = texts{
-	ClientNewRequest: "Client new request",
-	Block:            "Block",
-	BlockValue:       "BLOCK %s",
-	Room:             "Room",
-	Unit:             "Unit",
-	SkuCode:          "SKUCODE",
-	SupplierComment:  "Supplier Comment",
-	SeriesHeading:    "Series",
-	TypeSystem:       "Type / System",
-	WidthMm:          "Width (mm)",
-	HeightMm:         "Height (mm)",
-	Glass:            "Glass",
-	InsectScreenType: "Insect Screen type",
-	UnitUpper:        "UNIT",
-	AmountUpper:      "AMOUNT",
-	TotalAreaUpper:   "TOTAL AREA",
-	Piece:            "piece",
+	ClientNewRequest:   "Client new request",
+	Block:              "Block",
+	BlockValue:         "BLOCK %s",
+	Room:               "Room",
+	Unit:               "Unit",
+	SkuCode:            "SKUCODE",
+	SupplierComment:    "Supplier Comment",
+	SeriesHeading:      "Series",
+	TypeSystem:         "Type / System",
+	WidthMm:            "Width (mm)",
+	HeightMm:           "Height (mm)",
+	Glass:              "Glass",
+	AccessoriesHeading: "Accessories",
+	UnitUpper:          "UNIT",
+	AmountUpper:        "AMOUNT",
+	TotalAreaUpper:     "TOTAL AREA",
+	Piece:              "piece",
 
 	VatLine:  "Vat: MT2902-3304",
 	Customer: "Customer : ",
@@ -168,23 +168,23 @@ var englishTexts = texts{
 }
 
 var turkishTexts = texts{
-	ClientNewRequest: "Müşteri yeni talebi",
-	Block:            "Blok",
-	BlockValue:       "BLOK %s",
-	Room:             "Oda",
-	Unit:             "Birim",
-	SkuCode:          "SKU Kodu",
-	SupplierComment:  "Tedarikçi Notu",
-	SeriesHeading:    "Seri",
-	TypeSystem:       "Tip / Sistem",
-	WidthMm:          "Genişlik (mm)",
-	HeightMm:         "Yükseklik (mm)",
-	Glass:            "Cam",
-	InsectScreenType: "Sineklik Tipi",
-	UnitUpper:        "BİRİM",
-	AmountUpper:      "ADET",
-	TotalAreaUpper:   "TOPLAM ALAN",
-	Piece:            "adet",
+	ClientNewRequest:   "Müşteri yeni talebi",
+	Block:              "Blok",
+	BlockValue:         "BLOK %s",
+	Room:               "Oda",
+	Unit:               "Birim",
+	SkuCode:            "SKU Kodu",
+	SupplierComment:    "Tedarikçi Notu",
+	SeriesHeading:      "Seri",
+	TypeSystem:         "Tip / Sistem",
+	WidthMm:            "Genişlik (mm)",
+	HeightMm:           "Yükseklik (mm)",
+	Glass:              "Cam",
+	AccessoriesHeading: "Aksesuarlar",
+	UnitUpper:          "BİRİM",
+	AmountUpper:        "ADET",
+	TotalAreaUpper:     "TOPLAM ALAN",
+	Piece:              "adet",
 
 	VatLine:  "KDV No: MT2902-3304",
 	Customer: "Müşteri : ",

@@ -96,17 +96,20 @@ func TestSection2InTurkish(t *testing.T) {
 	}
 
 	turkish := text(LanguageTurkish)
-	for _, want := range []string{"Müşteri yeni talebi", "SKU Kodu", "Tedarikçi Notu", "Seri", "Sineklik Tipi", "Genişlik (mm)", "Yükseklik (mm)", "BİRİM", "TOPLAM ALAN", "adet"} {
+	for _, want := range []string{"Müşteri yeni talebi", "SKU Kodu", "Tedarikçi Notu", "Seri", "Aksesuarlar", "Genişlik (mm)", "Yükseklik (mm)", "BİRİM", "TOPLAM ALAN", "adet"} {
 		if !strings.Contains(turkish, want) {
 			t.Errorf("the Turkish section 2 does not contain %q:\n%s", want, turkish)
 		}
 	}
-	if strings.Contains(turkish, "Width (mm)") || strings.Contains(turkish, "Supplier Comment") {
+	if strings.Contains(turkish, "Width (mm)") || strings.Contains(turkish, "Supplier Comment") || strings.Contains(turkish, "Sineklik Tipi") {
 		t.Errorf("the Turkish section 2 still has English headings:\n%s", turkish)
 	}
 
 	english := text(LanguageEnglish)
-	for _, want := range []string{"Client new request", "SKUCODE", "Supplier Comment", "Series", "Insect Screen type", "Width (mm)", "TOTAL AREA", "piece"} {
+	if strings.Contains(english, "Insect Screen") {
+		t.Errorf("the Insect Screen type column is still in the English section 2:\n%s", english)
+	}
+	for _, want := range []string{"Client new request", "SKUCODE", "Supplier Comment", "Series", "Accessories", "Width (mm)", "TOTAL AREA", "piece"} {
 		if !strings.Contains(english, want) {
 			t.Errorf("the English section 2 does not contain %q:\n%s", want, english)
 		}
