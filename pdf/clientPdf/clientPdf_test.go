@@ -2,6 +2,13 @@ package clientPdf
 
 import (
 	"Quote/db/entity/entities/apertureEntity"
+	"Quote/db/entity/entities/colorEntity"
+	"Quote/db/entity/entities/glassEntity"
+	"Quote/db/entity/entities/profileEntity"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -20,6 +27,53 @@ func TestSkuHeading(t *testing.T) {
 		aperture.Facade = room
 		if got, want := skuHeading(aperture), "SKU : Window 7 - 1234"; got != want {
 			t.Fatalf("room %q: got %q, want %q", room, got, want)
+		}
+	}
+}
+
+func TestSection2Columns(t *testing.T) {
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext is not available")
+	}
+
+	aperture := apertureEntity.New()
+	aperture.ID, aperture.Quantity = 2457, 1
+	aperture.Comment, aperture.NetDescription = "Check the frame", "Fixed net"
+	aperture.Profile = &profileEntity.ProfileEntity{FriendlyName: "Prof"}
+	aperture.Glass = &glassEntity.GlassEntity{GlazingStructure: "4-12-4"}
+	aperture.Color = &colorEntity.ColorEntity{FriendlyName: "White"}
+
+	out, err := generateSection2([]*apertureEntity.ApertureEntity{aperture})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "section2.pdf")
+	if err := os.WriteFile(file, out, 0644); err != nil {
+		t.Fatal(err)
+	}
+	extracted, err := exec.Command("pdftotext", "-layout", file, "-").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(extracted)
+
+	// The headings, in order: SKUCODE and Comment replace "Original Request (Superseded)", and Insect Screen type follows Glass
+	last := -1
+	for _, heading := range []string{"Unit", "SKUCODE", "Comment", "Aperture Reference", "Type / System", "Glass", "Insect Screen type", "UNIT", "TOTAL PRICE"} {
+		at := strings.Index(text, heading)
+		if at < 0 || at < last {
+			t.Fatalf("heading %q is missing or out of order in:\n%s", heading, text)
+		}
+		last = at
+	}
+	if strings.Contains(text, "Original Request") || strings.Contains(text, "Superseded") {
+		t.Fatalf("the old heading is still there:\n%s", text)
+	}
+
+	// The values: the aperture's id, its comment and the description of its nets
+	for _, value := range []string{"2457", "Check the frame", "Fixed net"} {
+		if !strings.Contains(text, value) {
+			t.Fatalf("value %q is missing in:\n%s", value, text)
 		}
 	}
 }
