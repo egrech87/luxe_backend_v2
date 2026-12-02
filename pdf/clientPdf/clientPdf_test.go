@@ -38,6 +38,7 @@ func TestSection2Columns(t *testing.T) {
 
 	aperture := apertureEntity.New()
 	aperture.ID, aperture.Quantity = 2457, 1
+	aperture.UnitName, aperture.Facade = "Door", "Kitchen"
 	aperture.Comment, aperture.NetDescription = "Check the frame", "Fixed net"
 	aperture.Profile = &profileEntity.ProfileEntity{FriendlyName: "Prof"}
 	aperture.Glass = &glassEntity.GlassEntity{GlazingStructure: "4-12-4"}
@@ -70,8 +71,9 @@ func TestSection2Columns(t *testing.T) {
 		t.Fatalf("the old heading is still there:\n%s", text)
 	}
 
-	// The values: the aperture's id, its comment and the description of its nets
-	for _, value := range []string{"2457", "Check the frame", "Fixed net"} {
+	// The values: the SKU as given by skuHeading (a long value wraps over several lines in its cell, so it is checked
+	// piece by piece), the aperture's comment and the description of its nets
+	for _, value := range []string{"SKU :", "Door", "Kitchen", "2457", "Check the frame", "Fixed net"} {
 		if !strings.Contains(text, value) {
 			t.Fatalf("value %q is missing in:\n%s", value, text)
 		}

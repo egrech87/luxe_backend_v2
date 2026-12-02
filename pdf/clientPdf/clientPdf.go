@@ -415,13 +415,13 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 		12.3, // Block
 		13.7, // Room
 		15.2, // Unit
-		12.5, // SKUCODE
-		24,   // Comment
-		22.5, // Aperture Reference
+		20,   // SKUCODE
+		20,   // Comment
+		20,   // Aperture Reference
 		15.9, // Type / System
 		13.9, // Width (mm)
 		12.4, // Height (mm)
-		20,   // Glass
+		19,   // Glass
 		19.5, // Insect Screen type
 		11.2, // UNIT
 		16.2, // AMOUNT
@@ -588,7 +588,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 				cellList[2].Text = fmt.Sprintf("%s", aperture.GetUnitFullName())
 				cellList[2].Align = "C"
 
-				cellList[3].Text = fmt.Sprintf("%d", aperture.GetID())
+				cellList[3].Text = skuHeading(aperture)
 				cellList[3].Align = "C"
 
 				cellList[4].Text = aperture.Comment
