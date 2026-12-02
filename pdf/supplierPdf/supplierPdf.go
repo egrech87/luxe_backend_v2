@@ -420,20 +420,19 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		12.3, // Block
 		13.7, // Room
 		15.2, // Unit
-		24,   // SKUCODE
-		28,   // Supplier Comment
-		16,   // Series
-		20.9, // Type / System
-		14.9, // Width (mm)
-		13.4, // Height (mm)
-		19.5, // Glass
-		21,   // Accessories
-		20,   // Insect Screen type
+		26,   // SKUCODE
+		32,   // Supplier Comment
+		17,   // Series
+		22.9, // Type / System
+		15.9, // Width (mm)
+		14.4, // Height (mm)
+		22.5, // Glass
+		27,   // Accessories
 		12.2, // UNIT
 		16,   // AMOUNT
 		15.9, // TOTAL AREA
 	}
-	const columnCount = 15
+	const columnCount = 14
 
 	var colArr [columnCount]ColInfo
 	{
@@ -444,8 +443,8 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		}
 	}
 	colBlock, colRoom, colUnit, colSku, colSupplierComment, colSeries := colArr[0], colArr[1], colArr[2], colArr[3], colArr[4], colArr[5]
-	colType, colWidth, colHeight, colGlass, colAccessories, colInsectScreen := colArr[6], colArr[7], colArr[8], colArr[9], colArr[10], colArr[11]
-	colUnitName, colAmount, colTotalArea := colArr[12], colArr[13], colArr[14]
+	colType, colWidth, colHeight, colGlass, colAccessories := colArr[6], colArr[7], colArr[8], colArr[9], colArr[10]
+	colUnitName, colAmount, colTotalArea := colArr[11], colArr[12], colArr[13]
 
 	var y float64
 	pageContainsHeader := true
@@ -487,7 +486,6 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 		pdf.Line(colHeight.X, y1, colHeight.X, endY)
 		pdf.Line(colGlass.X, y1, colGlass.X, endY)
 		pdf.Line(colAccessories.X, y1, colAccessories.X, endY)
-		pdf.Line(colInsectScreen.X, y1, colInsectScreen.X, endY)
 		pdf.SetDashPattern([]float64{}, 0)
 		pdf.SetLineWidth(0.4)
 		pdf.Line(colUnitName.X, y2, colUnitName.X, endY)
@@ -542,7 +540,6 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 			t.HeightMm,
 			t.Glass,
 			t.AccessoriesHeading,
-			t.InsectScreenType,
 			t.UnitUpper,
 			t.AmountUpper,
 			t.TotalAreaUpper,
@@ -612,18 +609,15 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity, languag
 				cellList[10].Text = aperture.Accessories
 				cellList[10].Align = "C"
 
-				cellList[11].Text = aperture.NetDescription
+				cellList[11].Text = t.Piece
 				cellList[11].Align = "C"
 
-				cellList[12].Text = t.Piece
+				cellList[12].Text = formatters.ToReadableWholeNumber(aperture.Quantity)
 				cellList[12].Align = "C"
 
-				cellList[13].Text = formatters.ToReadableWholeNumber(aperture.Quantity)
-				cellList[13].Align = "C"
-
 				totalArea := float64(aperture.Quantity) * float64(aperture.ActualWidth) * float64(aperture.ActualHeight) / 1000000.0
-				cellList[14].Text = formatters.ToReadableNumber_2dp(totalArea)
-				cellList[14].Align = "R"
+				cellList[13].Text = formatters.ToReadableNumber_2dp(totalArea)
+				cellList[13].Align = "R"
 
 				for i := range cellList {
 					cellList[i].Wd = colArr[i].Wd

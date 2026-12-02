@@ -73,7 +73,6 @@ type texts struct {
 	HeightMm           string
 	Glass              string
 	AccessoriesHeading string
-	InsectScreenType   string
 	UnitUpper          string
 	AmountUpper        string
 	TotalAreaUpper     string
@@ -129,7 +128,6 @@ var englishTexts = texts{
 	HeightMm:           "Height (mm)",
 	Glass:              "Glass",
 	AccessoriesHeading: "Accessories",
-	InsectScreenType:   "Insect Screen type",
 	UnitUpper:          "UNIT",
 	AmountUpper:        "AMOUNT",
 	TotalAreaUpper:     "TOTAL AREA",
@@ -183,7 +181,6 @@ var turkishTexts = texts{
 	HeightMm:           "Yükseklik (mm)",
 	Glass:              "Cam",
 	AccessoriesHeading: "Aksesuarlar",
-	InsectScreenType:   "Sineklik Tipi",
 	UnitUpper:          "BİRİM",
 	AmountUpper:        "ADET",
 	TotalAreaUpper:     "TOPLAM ALAN",
