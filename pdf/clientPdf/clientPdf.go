@@ -1635,9 +1635,13 @@ func generateSection4(quote *quoteEntity.QuoteEntity, mainApertureList []*apertu
 }
 
 // skuValue returns the SKU of an aperture: "Unit Name - Room - Id".
-// The room is left out when the aperture has none, to avoid an empty gap between the dashes.
+// The unit name and the room are left out when the aperture has none, so there is never an empty gap between dashes
+// or a dash at the start: with neither, the SKU is just the id.
 func skuValue(aperture *apertureEntity.ApertureEntity) string {
-	parts := []string{aperture.GetUnitFullName()}
+	parts := []string{}
+	if unit := strings.TrimSpace(aperture.GetUnitFullName()); unit != "" {
+		parts = append(parts, unit)
+	}
 	if room := strings.TrimSpace(aperture.GetFacade()); room != "" {
 		parts = append(parts, room)
 	}

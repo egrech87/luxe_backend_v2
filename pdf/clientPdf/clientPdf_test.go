@@ -90,3 +90,35 @@ func TestSection2Columns(t *testing.T) {
 		}
 	}
 }
+
+func TestSkuValueLeavesOutEmptyParts(t *testing.T) {
+	aperture := apertureEntity.New()
+	aperture.ID = 2457
+
+	cases := []struct {
+		unitName string
+		unitNo   int
+		room     string
+		want     string
+	}{
+		{"Door", 3, "Kitchen", "Door 3 - Kitchen - 2457"},
+		{"Door", 0, "Kitchen", "Door - Kitchen - 2457"},
+		{"Door", 0, "", "Door - 2457"},
+		{"Door", 0, "   ", "Door - 2457"},
+		{"", 0, "Kitchen", "Kitchen - 2457"},
+		{"", 0, "", "2457"},     // neither: no dash at all
+		{"  ", 0, "  ", "2457"}, // only spaces
+	}
+	for _, c := range cases {
+		aperture.UnitName, aperture.UnitNumber, aperture.Facade = c.unitName, c.unitNo, c.room
+		if got := skuValue(aperture); got != c.want {
+			t.Errorf("unit %q %d, room %q: got %q, want %q", c.unitName, c.unitNo, c.room, got, c.want)
+		}
+	}
+
+	// The section 3 heading builds on it
+	aperture.UnitName, aperture.UnitNumber, aperture.Facade = "", 0, ""
+	if got, want := skuHeading(aperture), "SKU : 2457"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
