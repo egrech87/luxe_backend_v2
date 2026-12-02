@@ -66,9 +66,10 @@ func TestSection2Columns(t *testing.T) {
 	}
 	text := string(extracted)
 
-	// The headings, in order: SKUCODE and Comment replace "Original Request (Superseded)", and Insect Screen type follows Glass
+	// The headings, in order: SKUCODE and Comment replace "Original Request (Superseded)", Insect Screen type follows Glass,
+	// and there is no Aperture Reference column
 	last := -1
-	for _, heading := range []string{"Unit", "SKUCODE", "Comment", "Aperture Reference", "Type / System", "Glass", "Insect Screen type", "UNIT", "TOTAL PRICE"} {
+	for _, heading := range []string{"Unit", "SKUCODE", "Comment", "Type / System", "Glass", "Insect Screen type", "UNIT", "TOTAL PRICE"} {
 		at := strings.Index(text, heading)
 		if at < 0 || at < last {
 			t.Fatalf("heading %q is missing or out of order in:\n%s", heading, text)
@@ -77,6 +78,9 @@ func TestSection2Columns(t *testing.T) {
 	}
 	if strings.Contains(text, "SKU :") {
 		t.Fatalf("the SKUCODE value must not start with \"SKU : \":\n%s", text)
+	}
+	if strings.Contains(text, "Aperture Reference") {
+		t.Fatalf("the Aperture Reference column is still there:\n%s", text)
 	}
 	if strings.Contains(text, "Original Request") || strings.Contains(text, "Superseded") {
 		t.Fatalf("the old heading is still there:\n%s", text)

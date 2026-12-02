@@ -408,28 +408,27 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 		Wd float64
 	}
 
-	// The table is 263 mm wide, starting at x = 6.5. The columns to the left of UNIT share the width the former
-	// "Original Request (Superseded)" column and the others had; UNIT and everything to its right are where they have always been.
+	// The table is 263 mm wide, starting at x = 6.5. The columns to the left of UNIT share 181.9 mm;
+	// UNIT and everything to its right are where they have always been.
 	const tableX = 6.5
 	colWidths := []float64{
 		12.3, // Block
 		13.7, // Room
 		15.2, // Unit
-		20,   // SKUCODE
-		20,   // Comment
-		20,   // Aperture Reference
-		15.9, // Type / System
+		26,   // SKUCODE
+		28,   // Comment
+		17.9, // Type / System
 		13.9, // Width (mm)
 		12.4, // Height (mm)
-		19,   // Glass
-		19.5, // Insect Screen type
+		21,   // Glass
+		21.5, // Insect Screen type
 		11.2, // UNIT
 		16.2, // AMOUNT
 		16.2, // UNIT PRICE
 		13.4, // TOTAL AREA
 		24.1, // TOTAL PRICE
 	}
-	const columnCount = 16
+	const columnCount = 15
 
 	var colArr [columnCount]ColInfo
 	{
@@ -440,8 +439,8 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 		}
 	}
 	colBlock, colRoom, colUnit, colSku, colComment := colArr[0], colArr[1], colArr[2], colArr[3], colArr[4]
-	colReference, colType, colWidth, colHeight, colGlass, colInsectScreen := colArr[5], colArr[6], colArr[7], colArr[8], colArr[9], colArr[10]
-	colUnitName, colAmount, colUnitPrice, colTotalArea, colTotalPrice := colArr[11], colArr[12], colArr[13], colArr[14], colArr[15]
+	colType, colWidth, colHeight, colGlass, colInsectScreen := colArr[5], colArr[6], colArr[7], colArr[8], colArr[9]
+	colUnitName, colAmount, colUnitPrice, colTotalArea, colTotalPrice := colArr[10], colArr[11], colArr[12], colArr[13], colArr[14]
 
 	var y float64
 	pageContainsHeader := true
@@ -475,10 +474,9 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 		// Draw Lines - middle section
 		pdf.SetDashPattern([]float64{}, 0)
 		pdf.SetLineWidth(0.4)
-		pdf.Line(colReference.X, y2, colReference.X, endY)
+		pdf.Line(colType.X, y2, colType.X, endY)
 		pdf.SetDashPattern([]float64{0.5, 0.5}, 0)
 		pdf.SetLineWidth(0.3)
-		pdf.Line(colType.X, y1, colType.X, endY)
 		pdf.Line(colWidth.X, y1, colWidth.X, endY)
 		pdf.Line(colHeight.X, y1, colHeight.X, endY)
 		pdf.Line(colGlass.X, y1, colGlass.X, endY)
@@ -514,11 +512,11 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 		// Draw top line
 		drawTopHorizontalLine()
 
-		// Write the header line 1: the banner covers the columns from Aperture Reference up to UNIT
+		// Write the header line 1: the banner covers the columns from Type / System up to UNIT
 		pdf.SetFillColor(155, 194, 230)
 		pdf.SetFontSize(5)
-		pdf.SetXY(colReference.X, 19.7)
-		pdf.CellFormat(colUnitName.X-colReference.X, 2.5, "Client new request", "", 0, "MC", true, 0, "")
+		pdf.SetXY(colType.X, 19.7)
+		pdf.CellFormat(colUnitName.X-colType.X, 2.5, "Client new request", "", 0, "MC", true, 0, "")
 
 		// Draw background for header line 2
 		pdf.SetFillColor(191, 191, 191)
@@ -533,7 +531,6 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 			"Unit",
 			"SKUCODE",
 			"Comment",
-			"Aperture Reference",
 			"Type / System",
 			"Width (mm)",
 			"Height (mm)",
@@ -577,8 +574,6 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 			{
 				typeSystem := aperture.Profile.FriendlyName
 
-				reference := fmt.Sprintf("%s-%d-%d-%s", typeSystem, aperture.Width, aperture.Height, aperture.Glass.GlazingStructure)
-
 				cellList[0].Text = fmt.Sprintf("BLOCK %s", aperture.Block)
 				cellList[0].Align = "C"
 
@@ -594,40 +589,37 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 				cellList[4].Text = aperture.Comment
 				cellList[4].Align = "C"
 
-				cellList[5].Text = reference
+				cellList[5].Text = typeSystem
 				cellList[5].Align = "C"
 
-				cellList[6].Text = typeSystem
-				cellList[6].Align = "C"
+				cellList[6].Text = formatters.ToReadableNumber_2dp(float64(aperture.Width))
+				cellList[6].Align = "R"
 
-				cellList[7].Text = formatters.ToReadableNumber_2dp(float64(aperture.Width))
+				cellList[7].Text = formatters.ToReadableNumber_2dp(float64(aperture.Height))
 				cellList[7].Align = "R"
 
-				cellList[8].Text = formatters.ToReadableNumber_2dp(float64(aperture.Height))
-				cellList[8].Align = "R"
+				cellList[8].Text = aperture.Glass.GlazingStructure
+				cellList[8].Align = "C"
 
-				cellList[9].Text = aperture.Glass.GlazingStructure
+				cellList[9].Text = aperture.NetDescription
 				cellList[9].Align = "C"
 
-				cellList[10].Text = aperture.NetDescription
+				cellList[10].Text = "piece"
 				cellList[10].Align = "C"
 
-				cellList[11].Text = "piece"
+				cellList[11].Text = formatters.ToReadableWholeNumber(aperture.Quantity)
 				cellList[11].Align = "C"
 
-				cellList[12].Text = formatters.ToReadableWholeNumber(aperture.Quantity)
-				cellList[12].Align = "C"
+				cellList[12].Text = formatters.ToReadableNumber_2dp(aperture.DiscountedSellingPrice)
+				cellList[12].Align = "R"
+				cellList[12].HasCurrency = true
 
-				cellList[13].Text = formatters.ToReadableNumber_2dp(aperture.DiscountedSellingPrice)
+				cellList[13].Text = formatters.ToReadableNumber_2dp(aperture.TotalArea)
 				cellList[13].Align = "R"
-				cellList[13].HasCurrency = true
 
-				cellList[14].Text = formatters.ToReadableNumber_2dp(aperture.TotalArea)
+				cellList[14].Text = formatters.ToReadableNumber_2dp(aperture.TotalDiscountedSellingPrice)
 				cellList[14].Align = "R"
-
-				cellList[15].Text = formatters.ToReadableNumber_2dp(aperture.TotalDiscountedSellingPrice)
-				cellList[15].Align = "R"
-				cellList[15].HasCurrency = true
+				cellList[14].HasCurrency = true
 
 				for i := range cellList {
 					cellList[i].Wd = colArr[i].Wd
@@ -729,7 +721,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 		pdf.Line(colBlock.X, y, colBlock.X, y+9.3)
 		pdf.Line(269.5, y, 269.5, y+9.3)
 		pdf.SetDrawColor(160, 160, 160)
-		pdf.Line(colReference.X, y, colReference.X, y+9.3)
+		pdf.Line(colType.X, y, colType.X, y+9.3)
 		pdf.Line(colUnitName.X, y, colUnitName.X, y+9.3)
 	}
 
