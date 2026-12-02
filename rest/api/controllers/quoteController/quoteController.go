@@ -14,6 +14,7 @@ import (
 	"Quote/db/entity/entities/fileEntity"
 	"Quote/db/entity/entities/quoteEntity"
 	"Quote/excel/detailScheduleExcel"
+	"Quote/excel/orderDetailExcel"
 	"Quote/logger"
 	"Quote/model/baseModel"
 	"Quote/model/enums/fileTypes"
@@ -373,6 +374,50 @@ func GetDiscrepancies(c *gin.Context) {
 	c.Writer.Write(pdfBytes)
 }
 
+// readQuoteWithMainApertures loads a quote (with its client) and all its main apertures, with the details the Excel reports need.
+// The child apertures are not loaded: their figures are already part of their main aperture's.
+// When something goes wrong it answers the request with the error and returns ok = false.
+func readQuoteWithMainApertures(c *gin.Context, ctx context.Context, quoteId uint64) (quote *quoteEntity.QuoteEntity, apertureList []*apertureEntity.ApertureEntity, ok bool) {
+	selector := daoQuery.Selector{
+		SubItems: []string{"clients"},
+	}
+	quoteI, found, err := quoteDao.GetInstance().ReadByID(ctx, quoteId, &selector)
+	if err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
+		return nil, nil, false
+	}
+	if !found {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), "item not available", http.StatusNotFound)
+		return nil, nil, false
+	}
+	quote = quoteI.(*quoteEntity.QuoteEntity)
+
+	p := daoQuery.NewPagination()
+	p.Applies = false
+	apertureSelector := daoQuery.Selector{
+		SubItems: []string{"colors", "glasses", "profiles"},
+	}
+	if err := apertureDao.GetInstance().ReadMainByQuoteId(ctx, quoteId, p, &apertureSelector); err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
+		return nil, nil, false
+	}
+
+	apertureList = []*apertureEntity.ApertureEntity{}
+	for _, apertureI := range p.Data.([]any) {
+		apertureList = append(apertureList, apertureI.(*apertureEntity.ApertureEntity))
+	}
+
+	return quote, apertureList, true
+}
+
+// writeExcel answers the request with an Excel file.
+func writeExcel(c *gin.Context, fileName string, fileBytes []byte) {
+	c.Header("Content-Disposition", "attachment; filename="+fileName)
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Accept-Length", fmt.Sprintf("%d", len(fileBytes)))
+	c.Writer.Write(fileBytes)
+}
+
 // GetDetailSchedule returns the Quote Detail Schedule Excel file of a quote: a summary of the quote followed by a row
 // of costs and prices for each of its main apertures.
 func GetDetailSchedule(c *gin.Context) {
@@ -385,40 +430,15 @@ func GetDetailSchedule(c *gin.Context) {
 		return
 	}
 
-	selector := daoQuery.Selector{
-		SubItems: []string{"clients"},
-	}
-	quoteI, found, err := quoteDao.GetInstance().ReadByID(ctx, *quoteId, &selector)
-	if err != nil {
-		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
+	quote, apertureList, ok := readQuoteWithMainApertures(c, ctx, *quoteId)
+	if !ok {
 		return
 	}
-	if !found {
-		apiUtils.HttpError(c.Writer, logger.GetInstance(), "item not available", http.StatusNotFound)
-		return
-	}
-	quote := quoteI.(*quoteEntity.QuoteEntity)
 
 	calculations, err := quoteDao.GetInstance().ReadCalculationsByID(ctx, *quoteId)
 	if err != nil {
 		apiUtils.HttpError(c.Writer, logger.GetInstance(), fmt.Sprintf("failed to fetch the calculations: %s", err.Error()), http.StatusInternalServerError)
 		return
-	}
-
-	// Load all the main apertures (the child apertures are already part of their main aperture's figures)
-	p := daoQuery.NewPagination()
-	p.Applies = false
-	apertureSelector := daoQuery.Selector{
-		SubItems: []string{"colors", "glasses", "profiles"},
-	}
-	if err := apertureDao.GetInstance().ReadMainByQuoteId(ctx, *quoteId, p, &apertureSelector); err != nil {
-		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	apertureList := []*apertureEntity.ApertureEntity{}
-	for _, apertureI := range p.Data.([]any) {
-		apertureList = append(apertureList, apertureI.(*apertureEntity.ApertureEntity))
 	}
 
 	fileBytes, err := detailScheduleExcel.Generate(detailScheduleExcel.NewSummary(quote, calculations), apertureList)
@@ -427,10 +447,63 @@ func GetDetailSchedule(c *gin.Context) {
 		return
 	}
 
-	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=Quote_Detail_Schedule_%d.xlsx", quote.GetNumber()))
-	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	c.Header("Accept-Length", fmt.Sprintf("%d", len(fileBytes)))
-	c.Writer.Write(fileBytes)
+	writeExcel(c, fmt.Sprintf("Quote_Detail_Schedule_%d.xlsx", quote.GetNumber()), fileBytes)
+}
+
+// GetOrderDetail returns the Order Detail Report Excel file of a quote: the quote's apertures grouped by part order
+// (order reference), comparing what was quoted with what was ordered. The "order-reference" query parameter, which can be
+// repeated, limits the report to the apertures with those order references.
+func GetOrderDetail(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), baseController.Timeout)
+	defer cancel()
+
+	quoteId, err := apiUtils.HttpPathUInt64(c, "quote_id")
+	if err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	// Repeated "order-reference" query parameters (order-reference=PO-1&order-reference=PO-2).
+	// When none is sent, the report covers all the apertures.
+	orderReferences := []string{}
+	for _, orderReference := range c.QueryArray("order-reference") {
+		orderReference = strings.TrimSpace(orderReference)
+		if orderReference == "" {
+			apiUtils.HttpError(c.Writer, logger.GetInstance(), "'order-reference' query parameter must not be blank", http.StatusBadRequest)
+			return
+		}
+		orderReferences = append(orderReferences, orderReference)
+	}
+
+	quote, apertureList, ok := readQuoteWithMainApertures(c, ctx, *quoteId)
+	if !ok {
+		return
+	}
+
+	// Only the apertures that have one of the requested order references
+	if len(orderReferences) > 0 {
+		apertureList = orderDetailExcel.FilterByPartOrder(apertureList, orderReferences)
+		if len(apertureList) == 0 {
+			apiUtils.HttpError(c.Writer, logger.GetInstance(), "no apertures found for the given order reference(s)", http.StatusNotFound)
+			return
+		}
+	}
+
+	quoteDetails := orderDetailExcel.Quote{
+		FriendlyName: quote.FriendlyName,
+		Number:       quote.GetNumber(),
+	}
+	if quote.Client != nil {
+		quoteDetails.Client = quote.Client.GetFullName()
+	}
+
+	fileBytes, err := orderDetailExcel.Generate(quoteDetails, apertureList)
+	if err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	writeExcel(c, fmt.Sprintf("Order_Detail_Report_%d.xlsx", quote.GetNumber()), fileBytes)
 }
 
 func GetCalculationsById(c *gin.Context) {
