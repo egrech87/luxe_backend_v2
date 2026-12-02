@@ -22,10 +22,18 @@ func TestSkuHeading(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 
+	// The value of the SKUCODE column in section 2 is the same without the "SKU : " at the start
+	if got, want := skuValue(aperture), "Window 7 - Living Room - 1234"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+
 	// No room (or only spaces): the room is left out
 	for _, room := range []string{"", "   "} {
 		aperture.Facade = room
 		if got, want := skuHeading(aperture), "SKU : Window 7 - 1234"; got != want {
+			t.Fatalf("room %q: got %q, want %q", room, got, want)
+		}
+		if got, want := skuValue(aperture), "Window 7 - 1234"; got != want {
 			t.Fatalf("room %q: got %q, want %q", room, got, want)
 		}
 	}
@@ -67,13 +75,16 @@ func TestSection2Columns(t *testing.T) {
 		}
 		last = at
 	}
+	if strings.Contains(text, "SKU :") {
+		t.Fatalf("the SKUCODE value must not start with \"SKU : \":\n%s", text)
+	}
 	if strings.Contains(text, "Original Request") || strings.Contains(text, "Superseded") {
 		t.Fatalf("the old heading is still there:\n%s", text)
 	}
 
-	// The values: the SKU as given by skuHeading (a long value wraps over several lines in its cell, so it is checked
-	// piece by piece), the aperture's comment and the description of its nets
-	for _, value := range []string{"SKU :", "Door", "Kitchen", "2457", "Check the frame", "Fixed net"} {
+	// The values: the SKU (a long value wraps over several lines in its cell, so it is checked piece by piece),
+	// the aperture's comment and the description of its nets
+	for _, value := range []string{"Door", "Kitchen", "2457", "Check the frame", "Fixed net"} {
 		if !strings.Contains(text, value) {
 			t.Fatalf("value %q is missing in:\n%s", value, text)
 		}

@@ -588,7 +588,7 @@ func generateSection2(mainApertureList []*apertureEntity.ApertureEntity) ([]byte
 				cellList[2].Text = fmt.Sprintf("%s", aperture.GetUnitFullName())
 				cellList[2].Align = "C"
 
-				cellList[3].Text = skuHeading(aperture)
+				cellList[3].Text = skuValue(aperture)
 				cellList[3].Align = "C"
 
 				cellList[4].Text = aperture.Comment
@@ -1634,14 +1634,19 @@ func generateSection4(quote *quoteEntity.QuoteEntity, mainApertureList []*apertu
 	return buff.Bytes(), nil
 }
 
-// skuHeading returns the heading of an aperture in section 3: "SKU : Unit Name - Room - Id".
+// skuValue returns the SKU of an aperture: "Unit Name - Room - Id".
 // The room is left out when the aperture has none, to avoid an empty gap between the dashes.
-func skuHeading(aperture *apertureEntity.ApertureEntity) string {
+func skuValue(aperture *apertureEntity.ApertureEntity) string {
 	parts := []string{aperture.GetUnitFullName()}
 	if room := strings.TrimSpace(aperture.GetFacade()); room != "" {
 		parts = append(parts, room)
 	}
 	parts = append(parts, fmt.Sprintf("%d", aperture.GetID()))
 
-	return "SKU : " + strings.Join(parts, " - ")
+	return strings.Join(parts, " - ")
+}
+
+// skuHeading returns the heading of an aperture in section 3: "SKU : Unit Name - Room - Id".
+func skuHeading(aperture *apertureEntity.ApertureEntity) string {
+	return "SKU : " + skuValue(aperture)
 }
