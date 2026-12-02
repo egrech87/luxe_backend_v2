@@ -7,6 +7,7 @@ import (
 	"Quote/db/entity/entities/glassEntity"
 	"Quote/db/entity/entities/profileEntity"
 	"Quote/db/entity/entities/quoteEntity"
+	"Quote/excel/excelUtils"
 	"bytes"
 	"math"
 	"strconv"
@@ -95,33 +96,6 @@ func TestNewSummary(t *testing.T) {
 	summary = NewSummary(quote, map[string]any{"total_area": nil, "sub_total": nil})
 	if summary.Sqm != 0 || summary.DiscSellingPrice != 0 || summary.SellingPrice != 0 {
 		t.Fatalf("NULL totals must be 0: %+v", summary)
-	}
-}
-
-func TestGroupThousandsAndDisplayLength(t *testing.T) {
-	for number, want := range map[string]string{"0": "0", "999": "999", "1000": "1,000", "1234567.5": "1,234,567.5", "-1234.25": "-1,234.25", "12.5": "12.5"} {
-		if got := groupThousands(number); got != want {
-			t.Errorf("groupThousands(%q) = %q, want %q", number, got, want)
-		}
-	}
-
-	styles := numberStyles{twoDp: 2, money: 4, thousands: 3}
-	for _, c := range []struct {
-		value any
-		style int
-		want  int
-	}{
-		{"Master Bedroom", 0, 14},
-		{"Ünïcode", 0, 7}, // characters, not bytes
-		{1234567.891, 4, len("1,234,567.89")},
-		{12.5, 2, len("12.50")},
-		{2000, 3, len("2,000")},
-		{2000, 1, len("2000")},
-		{12.5, 0, len("12.5")},
-	} {
-		if got := displayLength(c.value, c.style, styles); got != c.want {
-			t.Errorf("displayLength(%v, style %d) = %d, want %d", c.value, c.style, got, c.want)
-		}
 	}
 }
 
@@ -227,7 +201,7 @@ func TestGenerate(t *testing.T) {
 	}
 	for column, minimum := range map[string]float64{"B": float64(len(summary.FriendlyName)), "I": float64(len("123.45")), "J": float64(len(long.Comment))} {
 		width, _ := file.GetColWidth(sheet, column)
-		if width < minimum && width < maxColumnWidth {
+		if width < minimum && width < excelUtils.MaxColumnWidth {
 			t.Errorf("column %s (%v wide) is too narrow for its content (%v characters)", column, width, minimum)
 		}
 	}
