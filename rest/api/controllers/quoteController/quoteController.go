@@ -13,6 +13,7 @@ import (
 	"Quote/db/entity/entities/apertureEntity"
 	"Quote/db/entity/entities/fileEntity"
 	"Quote/db/entity/entities/quoteEntity"
+	"Quote/excel/detailScheduleExcel"
 	"Quote/logger"
 	"Quote/model/baseModel"
 	"Quote/model/enums/fileTypes"
@@ -370,6 +371,66 @@ func GetDiscrepancies(c *gin.Context) {
 	c.Header("Content-Type", "application/pdf")
 	c.Header("Accept-Length", fmt.Sprintf("%d", len(pdfBytes)))
 	c.Writer.Write(pdfBytes)
+}
+
+// GetDetailSchedule returns the Quote Detail Schedule Excel file of a quote: a summary of the quote followed by a row
+// of costs and prices for each of its main apertures.
+func GetDetailSchedule(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), baseController.Timeout)
+	defer cancel()
+
+	quoteId, err := apiUtils.HttpPathUInt64(c, "quote_id")
+	if err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	selector := daoQuery.Selector{
+		SubItems: []string{"clients"},
+	}
+	quoteI, found, err := quoteDao.GetInstance().ReadByID(ctx, *quoteId, &selector)
+	if err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if !found {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), "item not available", http.StatusNotFound)
+		return
+	}
+	quote := quoteI.(*quoteEntity.QuoteEntity)
+
+	calculations, err := quoteDao.GetInstance().ReadCalculationsByID(ctx, *quoteId)
+	if err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), fmt.Sprintf("failed to fetch the calculations: %s", err.Error()), http.StatusInternalServerError)
+		return
+	}
+
+	// Load all the main apertures (the child apertures are already part of their main aperture's figures)
+	p := daoQuery.NewPagination()
+	p.Applies = false
+	apertureSelector := daoQuery.Selector{
+		SubItems: []string{"colors", "glasses", "profiles"},
+	}
+	if err := apertureDao.GetInstance().ReadMainByQuoteId(ctx, *quoteId, p, &apertureSelector); err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	apertureList := []*apertureEntity.ApertureEntity{}
+	for _, apertureI := range p.Data.([]any) {
+		apertureList = append(apertureList, apertureI.(*apertureEntity.ApertureEntity))
+	}
+
+	fileBytes, err := detailScheduleExcel.Generate(detailScheduleExcel.NewSummary(quote, calculations), apertureList)
+	if err != nil {
+		apiUtils.HttpError(c.Writer, logger.GetInstance(), err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=Quote_Detail_Schedule_%d.xlsx", quote.GetNumber()))
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Accept-Length", fmt.Sprintf("%d", len(fileBytes)))
+	c.Writer.Write(fileBytes)
 }
 
 func GetCalculationsById(c *gin.Context) {

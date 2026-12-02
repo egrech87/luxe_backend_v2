@@ -102,6 +102,11 @@ func NewPublicAPIRouter() *gin.Engine {
 				calculationsGroup.GET("/:quote_id", quoteController.GetCalculationsById)
 			}
 
+			detailScheduleGroup := quoteGroup.Group("/detail-schedule")
+			{
+				detailScheduleGroup.GET("/:quote_id", quoteController.GetDetailSchedule)
+			}
+
 			discrepanciesGroup := quoteGroup.Group("/discrepancies")
 			{
 				discrepanciesGroup.GET("/:quote_id", quoteController.GetDiscrepancies)
