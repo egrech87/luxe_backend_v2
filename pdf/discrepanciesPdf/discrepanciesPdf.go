@@ -4,6 +4,7 @@ import (
 	"Quote/db/entity/entities/apertureEntity"
 	"Quote/db/entity/entities/quoteEntity"
 	"Quote/utils/formatters"
+	"Quote/utils/pdfUtils"
 	"bytes"
 	"fmt"
 	"math"
@@ -234,7 +235,8 @@ func Generate(quote *quoteEntity.QuoteEntity, apertureList []*apertureEntity.Ape
 		return []byte{}, err
 	}
 
-	return buff.Bytes(), nil
+	// Number every page of the report
+	return pdfUtils.AddPageNumbers(buff.Bytes())
 }
 
 // euro is the Euro sign in the Windows-1252 encoding used by the PDF's core fonts.

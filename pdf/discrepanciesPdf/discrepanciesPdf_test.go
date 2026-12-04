@@ -7,10 +7,12 @@ import (
 	"Quote/db/entity/entities/profileEntity"
 	"Quote/db/entity/entities/quoteEntity"
 	"bytes"
+	"fmt"
 	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -115,6 +117,40 @@ func TestGenerateShowsTotals(t *testing.T) {
 	for _, want := range []string{"4,852.55", "5,133.26", "-", "280.71"} {
 		if !strings.Contains(totalLine, want) {
 			t.Fatalf("totals row %q does not contain %q", totalLine, want)
+		}
+	}
+}
+
+// Every page of the report carries "Page n of N", also when the table runs over several pages.
+func TestGenerateNumbersEveryPage(t *testing.T) {
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext is not available")
+	}
+
+	list := []*apertureEntity.ApertureEntity{}
+	for i := 0; i < 100; i++ {
+		list = append(list, aperture(uint64(i+1), 1000, 2000, 1000, 2000, 100))
+	}
+	out, err := Generate(quoteEntity.New(), list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	total, err := api.PageCount(bytes.NewReader(out), nil)
+	if err != nil || total < 2 {
+		t.Fatalf("expected several pages, got %d (%v)", total, err)
+	}
+
+	file := filepath.Join(t.TempDir(), "discrepancies.pdf")
+	if err := os.WriteFile(file, out, 0644); err != nil {
+		t.Fatal(err)
+	}
+	for page := 1; page <= total; page++ {
+		text, err := exec.Command("pdftotext", "-f", strconv.Itoa(page), "-l", strconv.Itoa(page), file, "-").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := fmt.Sprintf("Page %d of %d", page, total); !strings.Contains(string(text), want) {
+			t.Errorf("page %d does not contain %q", page, want)
 		}
 	}
 }
