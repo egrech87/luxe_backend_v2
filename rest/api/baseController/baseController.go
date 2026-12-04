@@ -19,7 +19,8 @@ import (
 )
 
 const (
-	Timeout time.Duration = 30 * time.Second
+	Timeout    time.Duration = 30 * time.Second
+	BigTimeout time.Duration = 600 * time.Second
 )
 
 func CleanInput(json map[string]any, systemFields []string) {

@@ -421,7 +421,7 @@ func writeExcel(c *gin.Context, fileName string, fileBytes []byte) {
 // GetDetailSchedule returns the Quote Detail Schedule Excel file of a quote: a summary of the quote followed by a row
 // of costs and prices for each of its main apertures.
 func GetDetailSchedule(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(context.Background(), baseController.Timeout)
+	ctx, cancel := context.WithTimeout(context.Background(), baseController.BigTimeout)
 	defer cancel()
 
 	quoteId, err := apiUtils.HttpPathUInt64(c, "quote_id")
@@ -454,7 +454,7 @@ func GetDetailSchedule(c *gin.Context) {
 // (order reference), comparing what was quoted with what was ordered. The "order-reference" query parameter, which can be
 // repeated, limits the report to the apertures with those order references.
 func GetOrderDetail(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(context.Background(), baseController.Timeout)
+	ctx, cancel := context.WithTimeout(context.Background(), baseController.BigTimeout)
 	defer cancel()
 
 	quoteId, err := apiUtils.HttpPathUInt64(c, "quote_id")
