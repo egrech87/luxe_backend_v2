@@ -15,8 +15,8 @@ type RentalConfig struct {
 	Profile         string `envconfig:"PROFILE" default:"local"`
 	ContextTimeout  int    `envconfig:"CONTEXT_TIMEOUT" default:"5" desc:"context_timeout"`
 	GinMode         string `envconfig:"GIN_MODE" default:"debug"`
-	RootPath        string `envconfig:"LUXE_ROOT_PATH" default:"." yaml:"rootPath"` // for the console
-	// RootPath string `envconfig:"LUXE_ROOT_PATH" default:"C:/Program Files/LuxeQuoteSystem" yaml:"rootPath"` // for the service
+	// RootPath        string `envconfig:"LUXE_ROOT_PATH" default:"." yaml:"rootPath"` // for the console
+	RootPath string `envconfig:"LUXE_ROOT_PATH" default:"C:/Program Files/LuxeQuoteSystem" yaml:"rootPath"` // for the service
 
 	// Logging
 	LogOutput     string `envconfig:"LOG_OUTPUT" default:"debug.log" yaml:"logOutput"`
