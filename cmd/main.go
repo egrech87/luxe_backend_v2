@@ -14,11 +14,13 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/user"
 	"time"
 
 	"go.uber.org/zap"
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/debug"
+	"golang.org/x/sys/windows/svc/eventlog"
 )
 
 type LuxeService struct {
@@ -64,16 +66,36 @@ loop:
 	return false, 0
 }
 
+// eventSource is the name the service writes to the Windows Event Log under
+const eventSource = "luxe_service"
+
+// fatal records why the service cannot run and stops it.
+//
+// A service has no console, so a message that is only printed is lost. It goes to the log file (once that is open: until
+// then the standard logger prints to the console) and to the Windows Event Log, where it can be read in the Event Viewer,
+// under Windows Logs > Application.
+func fatal(format string, args ...any) {
+	message := fmt.Sprintf(format, args...)
+
+	log.Print(message)
+	if events, err := eventlog.Open(eventSource); err == nil {
+		events.Error(1, message)
+		events.Close()
+	}
+
+	os.Exit(1)
+}
+
 func runService(service *LuxeService, isDebug bool) {
 	if isDebug {
 		err := debug.Run(service.name, service)
 		if err != nil {
-			log.Fatalln("Error running service in debug mode.")
+			fatal("Error running service in debug mode : %s", err.Error())
 		}
 	} else {
 		err := svc.Run(service.name, service)
 		if err != nil {
-			log.Fatalln("Error running service in Service Control mode.")
+			fatal("Error running service in Service Control mode : %s", err.Error())
 		}
 	}
 }
@@ -81,28 +103,55 @@ func runService(service *LuxeService, isDebug bool) {
 func main() {
 	cfg, err := config.InitConfigFromEnvYaml()
 	if err != nil {
-		log.Fatalf("failed to create config : %s", err.Error())
+		// The config could not be read, for example because config.local.yml is not in the root path.
+		// Open the log file first, so that the reason is not lost: nothing can be shown on a console when this is a service.
+		rootPath := ""
+		if cfg != nil {
+			rootPath = cfg.RootPath // The config from the environment is there, only the config file failed
+		}
+		if f, openErr := logger.OpenLogFile(rootPath, "debug.log"); openErr == nil {
+			log.SetOutput(f)
+		}
+		fatal("failed to create config : %s", err.Error())
 	}
 
 	if err := pathUtils.Init(&cfg.RootPath); err != nil {
-		log.Fatalf("failed to initialise the root path: %s", err.Error())
+		fatal("failed to initialise the root path: %s", err.Error())
 	}
 
-	f, err := os.OpenFile(fmt.Sprintf("%s/debug.log", cfg.RootPath), os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
+	// The log file goes in the root path. When it cannot be opened there (the folder does not exist, or the account that the
+	// service runs as may not write in it, as is common in C:\Program Files) another folder is used instead.
+	f, err := logger.OpenLogFile(cfg.RootPath, "debug.log")
 	if err != nil {
-		log.Fatalln(fmt.Errorf("error opening file: %v", err))
+		fatal("error opening the log file : %v", err)
 	}
 	defer f.Close()
 
 	log.SetOutput(f)
 
+	usedFallbackFolder := logger.FollowLogFile(cfg, f) // The logger follows the log file to the folder that works
+
 	loger, err := logger.Init(cfg)
 	if err != nil {
-		log.Fatalf("failed to create logger : %s", err.Error())
+		fatal("failed to create logger : %s", err.Error())
 	}
 	defer loger.Sync()
 
-	loger.Info("Service initialising")
+	// Where the service runs and as whom, since that decides what it may write and where it finds its files
+	executable, workingDirectory, userName := "unknown", "unknown", "unknown"
+	if value, err := os.Executable(); err == nil {
+		executable = value
+	}
+	if value, err := os.Getwd(); err == nil {
+		workingDirectory = value
+	}
+	if value, err := user.Current(); err == nil {
+		userName = value.Username
+	}
+	loger.Infow("Service initialising", "rootPath", cfg.RootPath, "logFile", f.Name(), "executable", executable, "workingDirectory", workingDirectory, "user", userName)
+	if usedFallbackFolder {
+		loger.Warnf("The log file could not be opened in the root path %s, so %s is used instead", cfg.RootPath, f.Name())
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.ContextTimeout)*time.Second)
 	defer cancel()
@@ -114,7 +163,7 @@ func main() {
 	}
 
 	if err = db.InitRepo(); err != nil {
-		loger.Fatalf("failed to connect to database %s : %s", cfg.PostgresDatabase, err.Error())
+		fatal("failed to connect to database %s : %s", cfg.PostgresDatabase, err.Error())
 	}
 
 	// Web server
