@@ -68,3 +68,19 @@ func TestUntilStopsWhenTheContextIsDone(t *testing.T) {
 		t.Fatalf("expected the context's error without calling, got %v after %d calls", err, calls)
 	}
 }
+
+// With no limit (what the service uses for the database) it keeps trying through any number of failures
+func TestUntilWithoutALimitKeepsTrying(t *testing.T) {
+	calls := 0
+	err := Until(context.Background(), Policy{Limit: 0, FirstDelay: time.Microsecond, MaxDelay: time.Microsecond},
+		func() error {
+			calls++
+			if calls < 200 {
+				return errors.New("no internet yet")
+			}
+			return nil
+		}, nil)
+	if err != nil || calls != 200 {
+		t.Fatalf("expected success on the 200th attempt, got %d calls and error %v", calls, err)
+	}
+}

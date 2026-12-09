@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"os/user"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -30,37 +31,35 @@ const (
 	// eventSource is the name the service writes to the Windows Event Log under
 	eventSource = "luxe_service"
 
-	// While the service starts, the Service Control Manager is told that it is still starting every startProgressInterval,
-	// and that it can wait startWaitHint for the next sign of life.
-	startProgressInterval = 5 * time.Second
-	startWaitHint         = 30 * time.Second
+	// startWaitHint is how long the Service Control Manager is told it can wait for the service to start
+	startWaitHint = 30 * time.Second
 
-	// stopWaitLimit is how long a stop request waits for a start that is in progress to notice it
+	// stopWaitLimit is how long a stop request waits for the connection to the database, which may be in progress, to notice it
 	stopWaitLimit = 10 * time.Second
 )
 
-// databasePolicy says how long the service waits for the database when it starts. At boot the database (and the network)
-// may well come up after the service does, so a database that is not there yet is waited for, not a reason to give up.
+// databasePolicy says how the service waits for the database. The database is on the internet, which a laptop is often not
+// connected to yet when the service starts at boot, so there is no limit: the service keeps trying until the database
+// answers, or until it is told to stop.
 var databasePolicy = retryUtils.Policy{
-	Limit:      10 * time.Minute,
+	Limit:      0,
 	FirstDelay: 2 * time.Second,
 	MaxDelay:   30 * time.Second,
 }
 
 type LuxeService struct {
-	name           string
-	cfg            *config.RentalConfig
-	logFile        *os.File
-	logger         *zap.SugaredLogger
+	name    string
+	cfg     *config.RentalConfig
+	logFile *os.File
+	logger  *zap.SugaredLogger
+
+	serversLock    sync.Mutex // Guards the web servers, which are started in the background
 	webServer      *rest.Server
 	internalServer *rest.Server
 }
 
-// start prepares everything the service needs and starts its web servers. It is run by Execute, after the Service Control
-// Manager has been answered: it can take a long time (it waits for the database), and a service that does not answer the
-// Service Control Manager within 30 seconds is killed (error 1053, "did not respond in a timely fashion"). The context
-// is done when the service is told to stop while it is starting.
-func (m *LuxeService) start(ctx context.Context) error {
+// prepare reads the config and opens the log. It needs nothing from the network, so it is quick.
+func (m *LuxeService) prepare() error {
 	cfg, err := config.InitConfigFromEnvYaml()
 	if err != nil {
 		// The config could not be read, for example because config.local.yml is not in the root path.
@@ -118,48 +117,69 @@ func (m *LuxeService) start(ctx context.Context) error {
 		return fmt.Errorf("failed to load the time zone : %w", err)
 	}
 
-	// Wait for the database: at boot it may not be up yet
-	err = retryUtils.Until(ctx, databasePolicy, db.InitRepo, func(attempt int, err error, wait time.Duration) {
-		loger.Warnf("The database %s is not available yet (attempt %d): %s. Trying again in %s", cfg.PostgresDatabase, attempt, err.Error(), wait)
+	return nil
+}
+
+// connectAndServe waits for the database and then starts the web servers. It is run in the background, after the service
+// has reported that it is running: the database is on the internet, and at boot the computer may not be connected yet, which
+// can take any time. It returns when the web servers are started, or with the context's error when the service is told to stop.
+func (m *LuxeService) connectAndServe(ctx context.Context) error {
+	loger, cfg := m.logger, m.cfg
+
+	loger.Infof("Waiting for the database %s on %s", cfg.PostgresDatabase, cfg.PostgresHost)
+	err := retryUtils.Until(ctx, databasePolicy, db.InitRepo, func(attempt int, err error, wait time.Duration) {
+		// The first attempts are all logged, then one in ten, so that a long wait does not fill the log
+		if attempt <= 5 || attempt%10 == 0 {
+			loger.Warnf("The database %s is not available yet (attempt %d): %s. Trying again in %s", cfg.PostgresDatabase, attempt, err.Error(), wait)
+		}
 	})
 	if err != nil {
 		return fmt.Errorf("failed to connect to database %s : %w", cfg.PostgresDatabase, err)
 	}
 
+	m.serversLock.Lock()
+	defer m.serversLock.Unlock()
+
 	// Web server
 	webRouter := api.NewPublicAPIRouter()
 	m.webServer = new(rest.Server)
-	go func() {
-		if err := m.webServer.Run(webRouter, cfg.ServerAddress); err != nil && err != http.ErrServerClosed {
+	go func(server *rest.Server) {
+		if err := server.Run(webRouter, cfg.ServerAddress); err != nil && err != http.ErrServerClosed {
 			loger.Infof("error occured while running web server : %s", err.Error())
 		}
-	}()
+	}(m.webServer)
 
 	// Internal Server
 	internalRouter := internalApi.NewInternalAPIRouter()
 	m.internalServer = new(rest.Server)
-	go func() {
-		if err := m.internalServer.Run(internalRouter, cfg.InternalServerAddress); err != nil &&
+	go func(server *rest.Server) {
+		if err := server.Run(internalRouter, cfg.InternalServerAddress); err != nil &&
 			err != http.ErrServerClosed {
 			loger.Infof("error occured while running internal server : %s", err.Error())
 		}
-	}()
+	}(m.internalServer)
+
+	loger.Infof("Service ready: the web servers are listening on %s and %s", cfg.ServerAddress, cfg.InternalServerAddress)
 
 	return nil
 }
 
 // terminate shuts the web servers down, if they were started, and closes the log.
 func (m *LuxeService) terminate() {
-	if m.cfg != nil && (m.webServer != nil || m.internalServer != nil) {
+	m.serversLock.Lock()
+	webServer, internalServer := m.webServer, m.internalServer
+	m.serversLock.Unlock()
+
+	if m.cfg != nil && (webServer != nil || internalServer != nil) {
 		// A context of its own: the one the service started with is long gone
 		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(m.cfg.ContextTimeout)*time.Second)
 		defer cancel()
 
-		if m.webServer != nil {
-			m.webServer.Shutdown(ctx)
+		if webServer != nil {
+			webServer.Shutdown(ctx)
 		}
-		if m.internalServer != nil {
-			m.internalServer.Shutdown(ctx)
+		if internalServer != nil {
+			internalServer.Shutdown(ctx)
 		}
 	}
 
@@ -177,60 +197,30 @@ func (m *LuxeService) Execute(args []string, r <-chan svc.ChangeRequest, status 
 
 	const cmdsAccepted = svc.AcceptStop | svc.AcceptShutdown
 
-	// Answer the Service Control Manager at once, then start up while keeping it informed
+	// Answer the Service Control Manager at once
 	status <- svc.Status{State: svc.StartPending, WaitHint: uint32(startWaitHint / time.Millisecond)}
 
-	startContext, cancelStart := context.WithCancel(context.Background())
-	defer cancelStart()
-
-	started := make(chan error, 1)
-	go func() { started <- m.start(startContext) }()
-
-	checkPoint := uint32(1)
-	progress := time.NewTicker(startProgressInterval)
-	defer progress.Stop()
-
-starting:
-	for {
-		select {
-		case err := <-started:
-			if err != nil {
-				if startContext.Err() != nil {
-					m.terminate() // It was told to stop while starting
-					return false, 0
-				}
-
-				// The service could not start. It stops with a service specific exit code, which makes it a failure for the
-				// Service Control Manager: that is what the recovery actions of the service react to.
-				reportFailure("The service could not start : %s", err.Error())
-				m.terminate()
-				return true, 1
-			}
-			break starting
-
-		case c := <-r:
-			switch c.Cmd {
-			case svc.Interrogate:
-				status <- c.CurrentStatus
-			case svc.Stop, svc.Shutdown:
-				log.Print("Stop requested while the service is starting")
-				cancelStart()
-				select {
-				case <-started: // The start has noticed
-				case <-time.After(stopWaitLimit): // It is in the middle of something that cannot be cancelled, such as a connection attempt
-				}
-				m.terminate()
-				return false, 0
-			}
-
-		case <-progress.C:
-			checkPoint++
-			status <- svc.Status{State: svc.StartPending, CheckPoint: checkPoint, WaitHint: uint32(startWaitHint / time.Millisecond)}
-		}
+	if err := m.prepare(); err != nil {
+		// The service cannot run. It stops with a service specific exit code, which makes it a failure for the Service Control
+		// Manager: that is what the recovery actions of the service react to.
+		reportFailure("The service could not start : %s", err.Error())
+		m.terminate()
+		return true, 1
 	}
 
 	status <- svc.Status{State: svc.Running, Accepts: cmdsAccepted}
 	log.Print("Service started")
+
+	// Connect to the database and start the web servers in the background: this can take a long time at boot
+	runContext, cancelRun := context.WithCancel(context.Background())
+	defer cancelRun()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if err := m.connectAndServe(runContext); err != nil && runContext.Err() == nil {
+			reportFailure("The web servers could not be started : %s", err.Error())
+		}
+	}()
 
 loop:
 	for c := range r {
@@ -240,6 +230,13 @@ loop:
 		case svc.Stop, svc.Shutdown:
 			log.Print("Shutting service...!")
 			status <- svc.Status{State: svc.StopPending}
+
+			cancelRun()
+			select {
+			case <-done: // The background start has noticed
+			case <-time.After(stopWaitLimit): // It is in the middle of something that cannot be cancelled, such as a connection attempt
+			}
+
 			m.terminate()
 			break loop
 		default:
